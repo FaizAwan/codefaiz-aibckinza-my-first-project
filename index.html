@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SchoolPro – Login</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* Fallback background so the page is never empty, even if Three.js fails to load */
+    .login-body {
+      background: radial-gradient(circle at 20% 20%, #312e81 0%, #0b1020 60%);
+    }
+    .demo-accounts { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .5rem; }
+    .demo-accounts button {
+      background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;
+      border-radius: 8px; padding: .4rem .5rem; cursor: pointer; font: inherit; font-size: .8rem;
+    }
+    .demo-accounts button:hover { background: #e0e7ff; }
+    .login-card h1 { font-size: 1.7rem; }
+    .pw-row { position: relative; }
+    .pw-row input { padding-right: 3.2rem; }
+    .pw-toggle {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-20%);
+      background: none; border: none; cursor: pointer; font-size: .85rem; color: var(--muted);
+    }
+    .btn-primary[disabled] { opacity: .6; cursor: wait; }
+  </style>
+</head>
+<body class="login-body">
+  <!-- Three.js canvas sits behind the login card -->
+  <div id="bg-canvas"></div>
+
+  <main class="login-wrap">
+    <div class="login-card">
+      <div class="brand">
+        <div class="logo">🎓</div>
+        <h1>SchoolPro</h1>
+        <p class="muted">School Management System</p>
+      </div>
+
+      <form id="login-form" novalidate>
+        <label>Role
+          <select id="role" required>
+            <option value="admin">Admin</option>
+            <option value="teacher">Teacher</option>
+            <option value="student">Student</option>
+            <option value="parent">Parent</option>
+          </select>
+        </label>
+
+        <label>Username
+          <input id="username" type="text" autocomplete="username" placeholder="e.g. admin" required>
+        </label>
+
+        <label>Password
+          <div class="pw-row">
+            <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Show password">Show</button>
+          </div>
+        </label>
+
+        <p id="login-error" class="error" role="alert"></p>
+        <button type="submit" id="login-btn" class="btn btn-primary btn-block">Sign in</button>
+      </form>
+
+      <div class="demo-box">
+        <strong>Demo accounts</strong> (password for all: <code>demo123</code>)
+        <p class="small muted" style="margin:.3rem 0 0">Click any account to fill the form:</p>
+        <div class="demo-accounts">
+          <button type="button" data-demo="admin|admin">Admin</button>
+          <button type="button" data-demo="teacher|teacher1">Teacher</button>
+          <button type="button" data-demo="student|student1">Student</button>
+          <button type="button" data-demo="parent|parent1">Parent</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Three.js (if the CDN fails, the page still works – see three-bg.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/three-bg.js"></script>
+  <script>
+    // If already logged in, go straight to the app
+    if (Auth.current()) window.location.href = 'app.html';
+
+    const form = document.getElementById('login-form');
+    const errBox = document.getElementById('login-error');
+    const btn = document.getElementById('login-btn');
+    const pwInput = document.getElementById('password');
+
+    // Show / hide password
+    document.getElementById('pw-toggle').addEventListener('click', (e) => {
+      const show = pwInput.type === 'password';
+      pwInput.type = show ? 'text' : 'password';
+      e.target.textContent = show ? 'Hide' : 'Show';
+    });
+
+    // Demo account quick-fill (role|username)
+    document.querySelectorAll('[data-demo]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const [role, username] = b.dataset.demo.split('|');
+        document.getElementById('role').value = role;
+        document.getElementById('username').value = username;
+        pwInput.value = 'demo123';
+        errBox.textContent = '';
+      });
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errBox.textContent = '';
+
+      const role = document.getElementById('role').value;
+      const username = document.getElementById('username').value.trim();
+      const password = pwInput.value;
+
+      if (!username || !password) {
+        errBox.textContent = 'Please enter username and password.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      try {
+        await Auth.login(role, username, password);
+        window.location.href = 'app.html';
+      } catch (ex) {
+        errBox.textContent = ex.message;
+        btn.disabled = false;
+        btn.textContent = 'Sign in';
+      }
+    });
+  </script>
+</body>
+</html>
